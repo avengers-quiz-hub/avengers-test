@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Кто ты из «Бригады»?</title>
+  <script src="https://telegram.org"></script>
+  <style>
+    :root {
+      --bg-color: var(--tg-theme-bg-color, #121417);
+      --secondary-bg: var(--tg-theme-secondary-bg-color, #1c1f24);
+      --text-color: var(--tg-theme-text-color, #f5f5f5);
+      --hint-color: var(--tg-theme-hint-color, #9aa0a6);
+      --button-color: var(--tg-theme-button-color, #d4a359);
+      --button-text: var(--tg-theme-button-text-color, #121417);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg-color);
+      color: var(--text-color);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+    }
+
+    .container {
+      max-width: 500px;
+      width: 100%;
+      margin: 0 auto;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .card {
+      background-color: var(--secondary-bg);
+      border-radius: 16px;
+      padding: 20px;
+      margin-bottom: 16px;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    h1 {
+      font-size: 22px;
+      margin-bottom: 12px;
+      line-height: 1.3;
+    }
+
+    p {
+      font-size: 15px;
+      line-height: 1.5;
+      color: var(--text-color);
+      margin-bottom: 16px;
+    }
+
+    .song-quote {
+      background-color: rgba(212, 163, 89, 0.12);
+      border-left: 3px solid #d4a359;
+      padding: 12px 14px;
+      border-radius: 8px;
+      font-style: italic;
+      font-size: 14px;
+      line-height: 1.45;
+      margin-bottom: 16px;
+      color: var(--text-color);
+    }
+
+    .progress-bar {
+      width: 100%;
+      height: 6px;
+      background-color: rgba(154, 160, 166, 0.2);
+      border-radius: 3px;
+      margin-bottom: 16px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background-color: var(--button-color);
+      width: 0%;
+      transition: width 0.3s ease;
+    }
+
+    .step-text {
+      font-size: 13px;
+      color: var(--hint-color);
+      margin-bottom: 8px;
+      font-weight: 600;
+      text-transform: uppercase;
+    }
+
+    .question-text {
+      font-size: 18px;
+      font-weight: 600;
+      margin-bottom: 16px;
+      line-height: 1.4;
+    }
+
+    .options {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .option-btn {
+      background-color: var(--bg-color);
+      color: var(--text-color);
+      border: 1px solid rgba(154, 160, 166, 0.25);
+      border-radius: 12px;
+      padding: 14px 16px;
+      text-align: left;
+      font-size: 15px;
+      line-height: 1.4;
+      cursor: pointer;
+      transition: transform 0.1s ease, border-color 0.2s ease;
+    }
+
+    .option-btn:active {
+      transform: scale(0.98);
+      border-color: var(--button-color);
+    }
+
+    .primary-btn {
+      background-color: var(--button-color);
+      color: var(--button-text);
+      border: none;
+      border-radius: 12px;
+      padding: 15px;
+      font-size: 16px;
+      font-weight: 700;
+      width: 100%;
+      cursor: pointer;
+      margin-top: 10px;
+    }
+
+    .secondary-btn {
+      background-color: transparent;
+      color: var(--button-color);
+      border: 1px solid var(--button-color);
+      border-radius: 12px;
+      padding: 13px;
+      font-size: 15px;
+      font-weight: 600;
+      width: 100%;
+      cursor: pointer;
+      margin-top: 10px;
+    }
+
+    .result-badge {
+      display: inline-block;
+      background-color: var(--button-color);
+      color: var(--button-text);
+      padding: 4px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 10px;
+      text-transform: uppercase;
+    }
+
+    .hero-emoji {
+      font-size: 54px;
+      margin-bottom: 10px;
+      display: block;
+    }
+
+    .hidden {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <div id="start-screen" class="card">
+    <span class="hero-emoji">🕶️</span>
+    <h1>Кто ты из «Бригады» и какая строчка из песни про тебя?</h1>
+    <p>Ответь на 20 вопросов о дружбе, характере, решениях и любимых строчках из песен, чтобы узнать, кто ты — Саша Белый, Космос, Пчёла или Фил.</p>
+    <button class="primary-btn" onclick="startQuiz()">Начать тест</button>
+  </div>
+
+  <div id="quiz-screen" class="card hidden">
+    <div class="step-text" id="step-counter">Вопрос 1 из 20</div>
+    <div class="progress-bar">
+      <div class="progress-fill" id="progress-fill"></div>
+    </div>
+    <div class="question-text" id="question-text"></div>
+    <div class="options" id="options-container"></div>
+  </div>
+
+  <div id="result-screen" class="card hidden">
+    <span class="result-badge">Твой персонаж</span>
+    <span class="hero-emoji" id="res-emoji"></span>
+    <h1 id="res-title"></h1>
+    <div class="song-quote" id="res-song"></div>
+    <p id="res-desc"></p>
+    <button class="primary-btn" onclick="shareResult()">Поделиться с друзьями</button>
+    <button class="secondary-btn" onclick="restartQuiz()">Пройти ещё раз</button>
+  </div>
+</div>
+
+<script>
+  const tg = window.Telegram ? window.Telegram.WebApp : null;
+  if (tg) tg.expand();
+
+  const heroes = {
+    bely: {
+      name: "Саша Белый",
+      emoji: "🦁",
+      song: "🎵 Твоя строчка: «Мы с первого класса вместе, и за всё, что мы делаем, отвечаем тоже вместе» / «Перемен требуют наши сердца...»",
+      desc: "Ты прирождённый лидер с железной волей. Привык брать удар на себя, защищать близких любой ценой и отвечать за каждое сказанное слово. Люди чувствуют твою внутреннюю силу и идут за тобой даже в самую трудную минуту."
+    },
+    kosmos: {
+      name: "Космос",
+      emoji: "✨",
+      song: "🎵 Твоя строчка: «Я свободен, словно птица в небесах, я забыл, что значит страх»",
+      desc: "Ты человек-праздник с мощной харизмой и широкой душой. Умеешь жить красиво, обожаешь драйв, легко заводишь полезные знакомства и всегда приносишь в компанию энергию и громкий смех. Ради друзей готов свернуть горы."
+    },
+    pchela: {
+      name: "Пчёла (Виктор Пчёлкин)",
+      emoji: "🐝",
+      song: "🎵 Твоя строчка: «Крутится-вертится шар голубой, а я всё ищу золотой ключик свой»",
+      desc: "Ты хитрый стратег, обаятельный авантюрист и человек с тонким деловым чутьём. Всегда видишь выгоду там, где другие проходят мимо, умеешь красиво выкрутиться из любой передряги и ценишь вкус красивой жизни."
+    },
+    fil: {
+      name: "Фил (Валерий Филатов)",
+      emoji: "🥊",
+      song: "🎵 Твоя строчка: «Друг в беде не бросит, лишнего не спросит — вот что значит настоящий верный друг»",
+      desc: "Ты самый надёжный человек в любой команде. Спокойный, сильный, честный и верный своим принципам. Не любишь лишнего пафоса и пустых обещаний — просто всегда оказываешься рядом, когда нужна реальная помощь."
+    }
+  }; const questions = [
+    {
+      q: "1. В компании возникла серьёзная проблема с опасными людьми. Твоя первая реакция?",
+      options: [
+        { text: "Беру всю ответственность на себя и иду договариваться жёстко и напрямую", hero: "bely" },
+        { text: "Предлагаю подключить нужные связи и решить всё красиво с помощью денег и влияния", hero: "kosmos" },
+        { text: "Сначала просчитываю, где здесь можно подстраховаться и не остаться в минусе", hero: "pchela" },
+        { text: "Спокойно оцениваю обстановку и готов прикрыть спину в любой заварушке", hero: "fil" }
+      ]
+    },
+    {
+      q: "2. Какой стиль в одежде и образе тебе ближе всего?",
+      options: [
+        { text: "Строгое чёрное пальто, классический костюм и минимум лишних деталей", hero: "bely" },
+        { text: "Дорогие бренды, стильные очки, эффектные пиджаки и заметные аксессуары", hero: "kosmos" },
+        { text: "Модные кожаные куртки, яркие рубашки и вещи, которые сразу бросаются в глаза", hero: "pchela" },
+        { text: "Удобная спортивная или повседневная одежда, в которой ничто не сковывает движения", hero: "fil" }
+      ]
+    },
+    {
+      q: "3. Твой главный жизненный принцип, от которого ты никогда не отступишь?",
+      options: [
+        { text: "«За своих стою до конца, а предательства не прощаю никогда»", hero: "bely" },
+        { text: "«Жить нужно ярко, на полную катушку, чтобы было что вспомнить»", hero: "kosmos" },
+        { text: "«В любом деле главное — выгода, расчёт и умение вовремя сориентироваться»", hero: "pchela" },
+        { text: "«Слово дороже денег, а честь важнее любой сиюминутной выгоды»", hero: "fil" }
+      ]
+    },
+    {
+      q: "4. Как ты ведёшь себя на шумной вечеринке в кругу друзей?",
+      options: [
+        { text: "Держусь уверенно, в центре внимания, но всегда контролирую ситуацию вокруг", hero: "bely" },
+        { text: "Зажигаю громче всех, трачу деньги не глядя и создаю настроение всей компании", hero: "kosmos" },
+        { text: "Успеваю и повеселиться, и завести полезные знакомства с нужными людьми", hero: "pchela" },
+        { text: "Сижу рядом со своими, много не говорю, но всегда слежу, чтобы никто не перебрал", hero: "fil" }
+      ]
+    },
+    {
+      q: "5. Что для тебя самое важное в отношениях с любимым человеком?",
+      options: [
+        { text: "Готовность защитить семью любой ценой и обеспечить ей полную безопасность", hero: "bely" },
+        { text: "Страсть, красивые жесты, эмоции и умение удивлять каждый день", hero: "kosmos" },
+        { text: "Лёгкость, флирт, взаимный интерес и отсутствие скуки", hero: "pchela" },
+        { text: "Искренность, тихое семейное счастье и абсолютное доверие без лишних слов", hero: "fil" }
+      ]
+    },
+    {
+      q: "6. Как ты принимаешь сложные финансовые или деловые решения?",
+      options: [
+        { text: "Смотрю на перспективу: готов рискнуть по-крупному ради большого будущего", hero: "bely" },
+        { text: "Действую по настроению и интуиции — если загорелся идеей, сразу вкладываюсь", hero: "kosmos" },
+        { text: "Считаю каждую цифру, ищу лазейки и понимаю, как быстро приумножить капитал", hero: "pchela" },
+        { text: "Доверяю проверенным людям и не лезу в мутные схемы, где нужно кого-то обманывать", hero: "fil" }
+      ]
+    },
+    {
+      q: "7. Какая машина из 90-х подошла бы тебе больше всего?",
+      options: [
+        { text: "Чёрный Mercedes-Benz S-класса («шестисотый») — символ статуса и силы", hero: "bely" },
+        { text: "Спортивный или редкий американский автомобиль, привлекающий все взгляды", hero: "kosmos" },
+        { text: "Стильный BMW или престижная иномарка с отличной музыкой в салоне", hero: "pchela" },
+        { text: "Надёжный внедорожник, который проедет где угодно и не подведёт", hero: "fil" }
+      ]
+    },
+    {
+      q: "8. Какая твоя слабая сторона, которая иногда мешает в жизни?",
+      options: [
+        { text: "Слишком тяжело переживаю потери и несу груз ответственности за всех вокруг", hero: "bely" },
+        { text: "Импульсивность, тяга к соблазнам и неумение вовремя остановиться", hero: "kosmos" },
+        { text: "Излишняя хитрость и желание усидеть сразу на двух стульях", hero: "pchela" },
+        { text: "Слишком прямолинеен и доверчив к тем, кого считаю своими", hero: "fil" }
+      ]
+    },
+    {
+      q: "9. Если кто-то из близких попал в беду по собственной глупости, что ты сделаешь?",
+      options: [
+        { text: "Сначала жёстко отчитаю, но тут же брошу все дела и поеду вытаскивать", hero: "bely" },
+        { text: "Посмеюсь, скажу «ну ты даёшь» и подключу всех знакомых, чтобы замять вопрос", hero: "kosmos" },
+        { text: "Постараюсь откупиться или договориться так, чтобы выйти из ситуации с наименьшими потерями", hero: "pchela" },
+        { text: "Без лишних разговоров встану рядом и помогу разгрести последствия", hero: "fil" }
+      ]
+    },
+    {
+      q: "10. Какое занятие помогает тебе лучше всего перезагрузиться?",
+      options: [
+        { text: "Уехать за город в тишину, побыть с семьёй и ни о чём не думать", hero: "bely" },
+        { text: "Шумный отдых с друзьями, музыка, бильярд и ночные поездки по городу", hero: "kosmos" },
+        { text: "Покупка новых вещей, рестораны и ощущение красивой жизни", hero: "pchela" },
+        { text: "Тяжёлая тренировка в спортзале или работа руками", hero: "fil" }
+      ]
+    },
+    {
+      q: "11. Как ты относишься к власти и громкому статусу?",
+      options: [
+        { text: "Статус нужен не для понтов, а чтобы защищать своих и менять правила игры", hero: "bely" },
+        { text: "Обожаю, когда меня узнают, уважают и открывают передо мной любые двери", hero: "kosmos" },
+        { text: "Статус — это отличный инструмент, который помогает зарабатывать больше", hero: "pchela" },
+        { text: "Мне всё равно на громкие титулы, главное — оставаться человеком", hero: "fil" }
+      ]
+    },
+    {
+      q: "12. Твоя главная роль в компании лучших друзей?",
+      options: [
+        { text: "Безусловный лидер, за которым идут, даже когда страшно", hero: "bely" },
+        { text: "Душа компании, генератор безумных идей и вечный оптимист", hero: "kosmos" },
+        { text: "Главный по финансам, сделкам и поиску нестандартных лазеек", hero: "pchela" },
+        { text: "Надёжный тыл, опора и самый верный друг, который никогда не предаст", hero: "fil" }
+      ]
+    },
+    {
+      q: "13. Как ты реагируешь, если узнаёшь, что тебя пытаются обмануть?",
+      options: [
+        { text: "Становлюсь ледяным и спокойным, но человек об этом сильно пожалеет", hero: "bely" },
+        { text: "Вспыхиваю мгновенно, могу устроить громкий скандал на эмоциях", hero: "kosmos" },
+        { text: "Делаю вид, что ничего не заметил, но тут же переигрываю хитреца его же методами", hero: "pchela" },
+        { text: "Смотрю прямо в глаза и сразу говорю всё, что думаю о таком поступке", hero: "fil" }
+      ]
+    },
+    {
+      q: "14. Что бы ты выбрал, если бы пришлось начинать жизнь с чистого листа в другом городе?",
+      options: [
+        { text: "Снова собрал бы вокруг себя сильных людей и построил всё заново с нуля", hero: "bely" },
+        { text: "Быстро нашёл бы тусовку, полезные знакомства и устроился бы с комфортом", hero: "kosmos" },
+        { text: "Нашёл бы свободную нишу в бизнесе и быстро сколотил стартовый капитал", hero: "pchela" },
+        { text: "Устроился бы тренером или занялся честным делом вдали от больших разборок", hero: "fil" }
+      ]
+    },
+    {
+      q: "15. Какая фраза из сериала «Бригада» звучит прямо как твои мысли?",
+      options: [
+        { text: "«Мы с первого класса вместе, и за всё, что мы делаем, отвечаем тоже вместе»", hero: "bely" },
+        { text: "«Такая только у меня и у Майкла Джексона»", hero: "kosmos" },
+        { text: "«Деньги любят тишину, а большие деньги — тем более»", hero: "pchela" },
+        { text: "«Никогда не стреляй в спину, даже если перед тобой враг»", hero: "fil" }
+      ]
+    },
+    {
+      q: "16. Какая строчка из песни больше всего подходит твоему характеру?",
+      options: [
+        { text: "«Нас не догонят, нас не догонят — выше только звёзды, глубже только море»", hero: "bely" },
+        { text: "«Я свободен, словно птица в небесах, я забыл, что значит страх»", hero: "kosmos" },
+        { text: "«Крутится-вертится шар голубой, а я всё ищу золотой ключик свой»", hero: "pchela" },
+        { text: "«Тёмная ночь, только пули свистят по степи, только ветер гудит в проводах»", hero: "fil" }
+      ]
+    },
+    {
+      q: "17. Выбери строчку из русского рока или шансона 90-х, которая откликается тебе сильнее всего:",
+      options: [
+        { text: "«А я остаюсь, чтобы жить, и пусть нелегко этот путь пройти»", hero: "bely" },
+        { text: "«Гуляй, шальная императрица, и вся страна, которая не спит»", hero: "kosmos" },
+        { text: "«Мурка, ты мой Мурёночек, Мурка, ты мой котёночек»", hero: "pchela" },
+        { text: "«Комбат-батяня, батяня-комбат, ты сердце не прятал за спины ребят»", hero: "fil" }
+      ]
+    },
+    {
+      q: "18. Какая строчка о дружбе и верности могла бы стать вашим общим девизом?",
+      options: [
+        { text: "«Если друг оказался вдруг и не друг, и не враг, а так...»", hero: "bely" },
+        { text: "«Мы бандито, гангстерито, мы кастето-пистолето!»", hero: "kosmos" },
+        { text: "«Не имей сто рублей, а имей сто друзей — и каждый принесёт по сотне»", hero: "pchela" },
+        { text: "«Друг в беде не бросит, лишнего не спросит — вот что значит настоящий верный друг»", hero: "fil" }
+      ]
+    },
+    {
+      q: "19. Какая строчка о любви и судьбе тебе ближе по духу?",
+      options: [
+        { text: "«Я буду всегда с тобой, синей птицей в твоём окне»", hero: "bely" },
+        { text: "«Миллион, миллион, миллион алых роз из окна видишь ты»", hero: "kosmos" },
+        { text: "«Ах, какая женщина, какая женщина — мне б такую!»", hero: "pchela" },
+Используйте код с осторожностью.
+{ text: "«Не отрекаются любя, ведь жизнь кончается не завтра»", hero: "fil" }
+]
+},
+{
+q: "20. Финальная строчка из песни, которая описывает твой жизненный путь:",
+options: [
+{ text: "«Перемен требуют наши сердца, перемен требуют наши глаза»", hero: "bely" },
+{ text: "«Ветер с моря дул, нагонял беду — но я всё равно по-своему пойду»", hero: "kosmos" },
+{ text: "«Всё будет хорошо, я это знаю точно — куда бы ни занёс судьбы вираж»", hero: "pchela" },
+{ text: "«Есть только миг между прошлым и будущим — именно он называется жизнь»", hero: "fil" }
+]
+}
+];
+let currentQuestion = 0;
+let scores = { bely: 0, kosmos: 0, pchela: 0, fil: 0 };
+let winningHeroName = "";
+function startQuiz() {
+document.getElementById('start-screen').classList.add('hidden');
+document.getElementById('quiz-screen').classList.remove('hidden');
+showQuestion();
+}
+function showQuestion() {
+const qData = questions[currentQuestion];
+document.getElementById('step-counter').innerText = Вопрос ${currentQuestion + 1} из ${questions.length};
+document.getElementById('progress-fill').style.width = ${(currentQuestion / questions.length) * 100}%;
+document.getElementById('question-text').innerText = qData.q;
+const optionsContainer = document.getElementById('options-container');
+optionsContainer.innerHTML = '';
+const shuffledOptions = [...qData.options].sort(() => Math.random() - 0.5);
+shuffledOptions.forEach(opt => {
+const btn = document.createElement('button');
+btn.className = 'option-btn';
+btn.innerText = opt.text;
+btn.onclick = () => selectAnswer(opt.hero);
+optionsContainer.appendChild(btn);
+});
+}
+function selectAnswer(heroKey) {
+scores[heroKey]++;
+currentQuestion++;
+if (currentQuestion < questions.length) {
+showQuestion();
+} else {
+showResult();
+}
+}
+function showResult() {
+document.getElementById('quiz-screen').classList.add('hidden');
+document.getElementById('result-screen').classList.remove('hidden');
+let maxScore = -1;
+let winnerKey = 'bely';
+for (const [key, score] of Object.entries(scores)) {
+if (score > maxScore) {
+maxScore = score;
+winnerKey = key;
+}
+}
+const winner = heroes[winnerKey];
+winningHeroName = winner.name;
+document.getElementById('res-emoji').innerText = winner.emoji;
+document.getElementById('res-title').innerText = winner.name;
+document.getElementById('res-song').innerText = winner.song;
+document.getElementById('res-desc').innerText = winner.desc;
+}
+function shareResult() {
+const shareText = Я прошёл тест «Кто ты из «Бригады»?» и мой результат — ${winningHeroName}! А кто ты?;
+const shareUrl = https://t.me{encodeURIComponent(window.location.href)}&text=${encodeURIComponent(shareText)};
+if (tg && tg.openTelegramLink) {
+tg.openTelegramLink(shareUrl);
+} else {
+window.open(shareUrl, '_blank');
+}
+}
+function restartQuiz() {
+currentQuestion = 0;
+scores = { bely: 0, kosmos: 0, pchela: 0, fil: 0 };
+document.getElementById('result-screen').classList.add('hidden');
+document.getElementById('start-screen').classList.remove('hidden');
+}
