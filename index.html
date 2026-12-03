@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Кто ты из оригинальной шестёрки Мстителей?</title>
+  <script src="https://telegram.org"></script>
+  <style>
+    :root {
+      --bg-color: var(--tg-theme-bg-color, #18222d);
+      --secondary-bg: var(--tg-theme-secondary-bg-color, #212d3b);
+      --text-color: var(--tg-theme-text-color, #ffffff);
+      --hint-color: var(--tg-theme-hint-color, #8b9bb4);
+      --button-color: var(--tg-theme-button-color, #3390ec);
+      --button-text: var(--tg-theme-button-text-color, #ffffff);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg-color);
+      color: var(--text-color);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+    }
+
+    .container {
+      max-width: 500px;
+      width: 100%;
+      margin: 0 auto;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .card {
+      background-color: var(--secondary-bg);
+      border-radius: 16px;
+      padding: 20px;
+      margin-bottom: 16px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    }
+
+    h1 {
+      font-size: 22px;
+      margin-bottom: 12px;
+      line-height: 1.3;
+    }
+
+    p {
+      font-size: 15px;
+      line-height: 1.5;
+      color: var(--text-color);
+      margin-bottom: 16px;
+    }
+
+    .progress-bar {
+      width: 100%;
+      height: 6px;
+      background-color: rgba(139, 155, 180, 0.2);
+      border-radius: 3px;
+      margin-bottom: 16px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background-color: var(--button-color);
+      width: 0%;
+      transition: width 0.3s ease;
+    }
+
+    .step-text {
+      font-size: 13px;
+      color: var(--hint-color);
+      margin-bottom: 8px;
+      font-weight: 600;
+      text-transform: uppercase;
+    }
+
+    .question-text {
+      font-size: 18px;
+      font-weight: 600;
+      margin-bottom: 16px;
+      line-height: 1.4;
+    }
+
+    .options {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .option-btn {
+      background-color: var(--bg-color);
+      color: var(--text-color);
+      border: 1px solid rgba(139, 155, 180, 0.25);
+      border-radius: 12px;
+      padding: 14px 16px;
+      text-align: left;
+      font-size: 15px;
+      line-height: 1.4;
+      cursor: pointer;
+      transition: transform 0.1s ease, border-color 0.2s ease;
+    }
+
+    .option-btn:active {
+      transform: scale(0.98);
+      border-color: var(--button-color);
+    }
+
+    .primary-btn {
+      background-color: var(--button-color);
+      color: var(--button-text);
+      border: none;
+      border-radius: 12px;
+      padding: 15px;
+      font-size: 16px;
+      font-weight: 600;
+      width: 100%;
+      cursor: pointer;
+      margin-top: 10px;
+    }
+
+    .secondary-btn {
+      background-color: transparent;
+      color: var(--button-color);
+      border: 1px solid var(--button-color);
+      border-radius: 12px;
+      padding: 13px;
+      font-size: 15px;
+      font-weight: 600;
+      width: 100%;
+      cursor: pointer;
+      margin-top: 10px;
+    }
+
+    .result-badge {
+      display: inline-block;
+      background-color: var(--button-color);
+      color: var(--button-text);
+      padding: 4px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 10px;
+      text-transform: uppercase;
+    }
+
+    .hero-emoji {
+      font-size: 56px;
+      margin-bottom: 10px;
+      display: block;
+    }
+
+    .hidden {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <div id="start-screen" class="card">
+    <span class="hero-emoji">🛡️</span>
+    <h1>Кто ты из оригинальной шестёрки Мстителей?</h1>
+    <p>Ответь на 10 вопросов о том, как ты действуешь в сложных ситуациях, отдыхаешь и общаешься с друзьями, чтобы узнать своего героя.</p>
+    <button class="primary-btn" onclick="startQuiz()">Начать тест</button>
+  </div>
+
+  <div id="quiz-screen" class="card hidden">
+    <div class="step-text" id="step-counter">Вопрос 1 из 10</div>
+    <div class="progress-bar">
+      <div class="progress-fill" id="progress-fill"></div>
+    </div>
+    <div class="question-text" id="question-text"></div>
+    <div class="options" id="options-container"></div>
+  </div>
+
+  <div id="result-screen" class="card hidden">
+    <span class="result-badge">Твой результат</span>
+    <span class="hero-emoji" id="res-emoji"></span>
+    <h1 id="res-title"></h1>
+    <p id="res-desc"></p>
+    <button class="primary-btn" onclick="shareResult()">Поделиться с друзьями</button>
+    <button class="secondary-btn" onclick="restartQuiz()">Пройти ещё раз</button>
+  </div>
+</div>
+
+<script>
+  const tg = window.Telegram ? window.Telegram.WebApp : null;
+  if (tg) tg.expand();
+
+  const heroes = {
+    tony: {
+      name: "Тони Старк (Железный человек)",
+      emoji: "🦾",
+      desc: "Ты генератор идей, острый на язык и привык решать проблемы с помощью интеллекта и нестандартного подхода. За маской сарказма скрывается человек, готовый взять на себя самую тяжёлую ношу ради будущего."
+    },
+    steve: {
+      name: "Стив Роджерс (Капитан Америка)",
+      emoji: "🛡️",
+      desc: "Ты прирождённый лидер с железными принципами и обострённым чувством справедливости. Никогда не сдаёшься, стоишь за друзей до конца и умеешь повести людей за собой в самую трудную минуту."
+    },
+    natasha: {
+      name: "Наташа Романофф (Чёрная Вдова)",
+      emoji: "🕷️",
+      desc: "Ты хладнокровный стратег, который просчитывает всё на несколько шагов вперёд. Отлично разбираешься в людях, сохраняешь спокойствие в любой буре и невероятно предан тем, кого считаешь своей семьёй."
+    },
+    bruce: {
+      name: "Брюс Бэннер (Халк)",
+      emoji: "🧬",
+      desc: "Ты рассудительный, глубокий и спокойный человек, который предпочитает решать конфликты мирным путём и опираться на логику. Но если вывести тебя из себя — твоей внутренней мощи позавидует каждый."
+    },
+    clint: {
+      name: "Клинт Бартон (Соколиный Глаз)",
+      emoji: "🏹",
+      desc: "Ты самый надёжный человек в любой команде. Не гонишься за славой и пафосом, ценишь близких, сохраняешь трезвый взгляд на вещи и всегда оказываешься именно там, где нужна твоя поддержка."
+    },
+    thor: {
+      name: "Тор Одинсон",
+      emoji: "⚡",
+      desc: "Ты человек с огромным сердцем, мощной харизмой и любовью к жизни. Обожаешь шумные компании, действуешь смело и с размахом, а ради защиты тех, кто тебе дорог, готов свернуть горы."
+    }
+  };const questions = [
+    {
+      q: "1. В команде возникла критическая проблема, времени на раздумья почти нет. Твои действия?",
+      options: [
+        { text: "Возьму командование на себя и поведу всех в бой по чёткому плану", hero: "steve" },
+        { text: "Придумаю нестандартное технологическое решение, даже если оно рискованное", hero: "tony" },
+        { text: "Тихо оценю ситуацию со стороны, найду уязвимое место и ударю точно в цель", hero: "natasha" },
+        { text: "Просчитаю все возможные последствия, чтобы мы не наломали дров", hero: "bruce" },
+        { text: "Займу удобную позицию, прикрою спины товарищей и буду координировать их сверху", hero: "clint" },
+        { text: "Ворвусь в эпицентр событий с криком и разберусь со всем на месте", hero: "thor" }
+      ]
+    },
+    {
+      q: "2. Что для тебя идеальный отдых после тяжёлой недели?",
+      options: [
+        { text: "Вечеринка с друзьями, громкая музыка и вкусные напитки", hero: "thor" },
+        { text: "Спокойный вечер с семьёй вдали от городской суеты", hero: "clint" },
+        { text: "Работа над новым личным проектом в мастерской под любимый рок", hero: "tony" },
+        { text: "Утренняя пробежка, тренировка и чтение хорошей книги в тишине", hero: "steve" },
+        { text: "Уединённая медитация или научная статья, чтобы никто не дёргал", hero: "bruce" },
+        { text: "Смена обстановки, путешествие инкогнито туда, где меня никто не знает", hero: "natasha" }
+      ]
+    },
+    {
+      q: "3. Какая суперспособность или навык пригодились бы тебе в обычной жизни больше всего?",
+      options: [
+        { text: "Гениальный интеллект и умение собрать что угодно из подручных средств", hero: "tony" },
+        { text: "Абсолютная внимательность, меткость и умение никогда не промахиваться", hero: "clint" },
+        { text: "Умение мгновенно считывать людей и выходить сухим из любой передряги", hero: "natasha" },
+        { text: "Неиссякаемая физическая сила и выносливость", hero: "steve" },
+        { text: "Способность контролировать свои эмоции в любой стрессовой ситуации", hero: "bruce" },
+        { text: "Умение управлять стихией и перемещаться в любую точку мира за секунду", hero: "thor" }
+      ]
+    },
+    {
+      q: "4. Как ты ведёшь себя, когда тебя сильно злят?",
+      options: [
+        { text: "Долго терплю и стараюсь сгладить конфликт, но если доведут — мало не покажется", hero: "bruce" },
+        { text: "Перевожу всё в сарказм и колкие шутки, чтобы обезоружить оппонента", hero: "tony" },
+        { text: "Становлюсь максимально холодным, собранным и расчётливым", hero: "natasha" },
+        { text: "Говорю прямо в лицо всё, что думаю, но стараюсь держать себя в рамках", hero: "steve" },
+        { text: "Вспыхиваю мгновенно, могу накричать, но так же быстро отхожу", hero: "thor" },
+        { text: "Сохраняю внешнее спокойствие, но делаю выводы и меняю тактику", hero: "clint" }
+      ]
+    },
+    {
+      q: "5. Какую роль ты обычно занимаешь в компании друзей?",
+      options: [
+        { text: "Душа компании и генератор самых безумных идей", hero: "tony" },
+        { text: "Тот самый надёжный друг, который всегда прикроет и поможет без лишних слов", hero: "clint" },
+        { text: "Моральный компас — человек, к которому идут за честным советом", hero: "steve" },
+        { text: "Тот, кто приносит в компанию драйв, громкий смех и эпичные истории", hero: "thor" },
+        { text: "Самый рассудительный и спокойный человек, который всех мирит", hero: "bruce" },
+        { text: "Загадочный человек, который знает обо всех всё, но о себе рассказывает мало", hero: "natasha" }
+      ]
+    },
+    {
+      q: "6. Что для тебя важнее всего при принятии сложного решения?",
+      options: [
+        { text: "Справедливость, долг и верность своим принципам", hero: "steve" },
+        { text: "Безопасность близких людей, за которых я несу ответственность", hero: "clint" },
+        { text: "Логика, факты и минимизация возможного ущерба", hero: "bruce" },
+        { text: "Эффективность: цель должна быть достигнута любой разумной ценой", hero: "natasha" },
+        { text: "Будущее и прогресс — нужно смотреть на десять шагов вперёд", hero: "tony" },
+        { text: "Честь и защита тех, кто не может постоять за себя сам", hero: "thor" }
+      ]
+    },
+    {
+      q: "7. Твой главный недостаток, с которым приходится бороться?",
+      options: [
+        { text: "Излишняя самоуверенность и привычка всё контролировать самостоятельно", hero: "tony" },
+        { text: "Упрямство и неумение вовремя отступить, даже когда силы не равны", hero: "steve" },
+        { text: "Страх потерять контроль над собой и навредить окружающим", hero: "bruce" },
+        { text: "Закрытость и недоверие к людям из-за прошлого опыта", hero: "natasha" },
+        { text: "Импульсивность — сначала делаю, потом думаю о последствиях", hero: "thor" },
+        { text: "Привычка недооценивать свой вклад на фоне более ярких людей", hero: "clint" }
+      ]
+    },
+    {
+      q: "8. Какой транспорт ты бы выбрал для дальнего путешествия?",
+      options: [
+        { text: "Скоростной спорткар или частный реактивный самолёт с автопилотом", hero: "tony" },
+        { text: "Классический мотоцикл, чтобы чувствовать дорогу и ветер", hero: "steve" },
+        { text: "Любой, который позволит добраться быстро, незаметно и без лишних вопросов", hero: "natasha" },
+        { text: "Надёжный семейный внедорожник с вместительным багажником", hero: "clint" },
+        { text: "Неважно какой, главное — чтобы можно было спокойно поработать или почитать в пути", hero: "bruce" },
+        { text: "Никакой транспорт не нужен, если можно просто взлететь в небо", hero: "thor" }
+      ]
+    },
+    {
+      q: "9. Если бы тебе пришлось выбрать одно оружие или инструмент, что бы это было?",
+      options: [
+        { text: "Высокотехнологичный костюм с искусственным интеллектом", hero: "tony" },
+        { text: "Несокрушимый щит, который защитит и меня, и союзников", hero: "steve" },
+        { text: "Точный лук со специальными стрелами на любой случай жизни", hero: "clint" },
+        { text: "Лёгкое, скрытное оружие и навыки рукопашного боя", hero: "natasha" },
+        { text: "Мощный молот или секира, достойные настоящего воина", hero: "thor" },
+        { text: "Мой собственный мозг — лучшее оружие против любой угрозы", hero: "bruce" }
+      ]
+    },
+    {
+      q: "10. Какая фраза лучше всего описывает твой жизненный девиз?",
+      options: [
+        { text: "«Если мы не сможем защитить Землю, мы за неё отомстим»", hero: "tony" },
+        { text: "«Я могу так целый день»", hero: "steve" },
+        { text: "«У меня в долгах куча красного, и я хочу это исправить»", hero: "natasha" },
+        { text: "«Мой секрет в том, что я всегда зол»", hero: "bruce" },
+        { text: "«Город летает, а мы сражаемся с роботами. У меня из оружия лук и стрелы»", hero: "clint" },
+        { text: "«Я предпочту быть хорошим человеком, чем великим королём»", hero: "thor" }
+      ]
+    }
+  ];
+
+  let currentQuestion = 0;
+  let scores = { tony: 0, steve: 0, natasha: 0, bruce: 0, clint: 0, thor: 0 };
+  let winningHeroName = "";
+
+  function startQuiz() {
+    document.getElementById('start-screen').classList.add('hidden');
+    document.getElementById('quiz-screen').classList.remove('hidden');
+    showQuestion();
+  }
+
+  function showQuestion() {
+    const qData = questions[currentQuestion];
+    document.getElementById('step-counter').innerText = `Вопрос ${currentQuestion + 1} из ${questions.length}`;
+    document.getElementById('progress-fill').style.width = `${(currentQuestion / questions.length) * 100}%`;
+    document.getElementById('question-text').innerText = qData.q;
+
+    const optionsContainer = document.getElementById('options-container');
+    optionsContainer.innerHTML = '';
+
+    const shuffledOptions = [...qData.options].sort(() => Math.random() - 0.5);
+
+    shuffledOptions.forEach(opt => {
+      const btn = document.createElement('button');
+      btn.className = 'option-btn';
+      btn.innerText = opt.text;
+      btn.onclick = () => selectAnswer(opt.hero);
+      optionsContainer.appendChild(btn);
+    });
+  }
+
+  function selectAnswer(heroKey) {
+    scores[heroKey]++;
+    currentQuestion++;
+
+    if (currentQuestion < questions.length) {
+      showQuestion();
+    } else {
+      showResult();
+    }
+  }
+
+  function showResult() {
+    document.getElementById('quiz-screen').classList.add('hidden');
+    document.getElementById('result-screen').classList.remove('hidden');
+
+    let maxScore = -1;
+    let winnerKey = 'tony';
+
+    for (const [key, score] of Object.entries(scores)) {
+      if (score > maxScore) {
+        maxScore = score;
+        winnerKey = key;
+      }
+    }
+
+    const winner = heroes[winnerKey];
+    winningHeroName = winner.name;
+
+    document.getElementById('res-emoji').innerText = winner.emoji;
+    document.getElementById('res-title').innerText = winner.name;
+    document.getElementById('res-desc').innerText = winner.desc;
+  }
+
+  function shareResult() {
+    const shareText = `Я прошёл тест «Кто ты из оригинальной шестёрки Мстителей?» и мой результат — ${winningHeroName}! А кто ты?`;
+    const shareUrl = `https://t.me{encodeURIComponent(window.location.href)}&text=${encodeURIComponent(shareText)}`;
+    if (tg && tg.openTelegramLink) {
+      tg.openTelegramLink(shareUrl);
+    } else {
+      window.open(shareUrl, '_blank');
+    }
+  }
+
+  function restartQuiz() {
+    currentQuestion = 0;
+    scores = { tony: 0, steve: 0, natasha: 0, bruce: 0, clint: 0, thor: 0 };
+    document.getElementById('result-screen').classList.add('hidden');
+    document.getElementById('start-screen').classList.remove('hidden');
+  }
+</script>
+
+</body>
+</html>
